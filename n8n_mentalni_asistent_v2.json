@@ -1,0 +1,126 @@
+{
+  "name": "MentalniAsistent",
+  "nodes": [
+    {
+      "parameters": {
+        "functionCode": "const hours = Math.floor(Math.random() * (21 - 9 + 1)) + 9;\nconst minutes = Math.floor(Math.random() * 60);\nconst now = new Date();\nnow.setHours(hours);\nnow.setMinutes(minutes);\nreturn [{ json: { triggerTime: now.toISOString() } }];"
+      },
+      "name": "RandomTime",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        300,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "chatMessage": "Hej! Kako se danas osje\u0107a\u0161? \ud83e\udde0\nOdgovori mi slobodno \u2013 tvoje rije\u010di ostaju izme\u0111u nas."
+      },
+      "name": "SendWhatsApp",
+      "type": "custom.whatsappTwilio",
+      "typeVersion": 1,
+      "position": [
+        600,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "prompt": "Korisnik je rekao: {{$json[\"message\"]}}\n\nNapi\u0161i kratak, prijateljski savjet ili ohrabrenje na bosanskom jeziku. Koristi opu\u0161ten ton i ponudi toplu rije\u010d podr\u0161ke."
+      },
+      "name": "AI_Response",
+      "type": "custom.openAI",
+      "typeVersion": 1,
+      "position": [
+        900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "path": "/data/dnevnik.pdf",
+        "content": "{{$json[\"message\"]}}\n\nDatum: {{new Date().toLocaleDateString()}}\n\n---\n",
+        "append": true
+      },
+      "name": "SaveToPDF",
+      "type": "custom.pdfWriter",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "time": "21:00",
+        "timezone": "Europe/Sarajevo"
+      },
+      "name": "EveningSummaryTrigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [
+        300,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "chatMessage": "Evo mali rezime dana: \n\n{{$node[\"SaveToPDF\"].json[\"lastEntry\"]}}\n\nSutra je nova \u0161ansa \u2013 ti to mo\u017ee\u0161! \ud83d\udcaa"
+      },
+      "name": "SendEveningSummary",
+      "type": "custom.whatsappTwilio",
+      "typeVersion": 1,
+      "position": [
+        600,
+        500
+      ]
+    }
+  ],
+  "connections": {
+    "RandomTime": {
+      "main": [
+        [
+          {
+            "node": "SendWhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SendWhatsApp": {
+      "main": [
+        [
+          {
+            "node": "AI_Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI_Response": {
+      "main": [
+        [
+          {
+            "node": "SaveToPDF",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "EveningSummaryTrigger": {
+      "main": [
+        [
+          {
+            "node": "SendEveningSummary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
